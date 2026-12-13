@@ -146,13 +146,13 @@ jobs:
 
             docker ps -a --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}' > "$WORK_DIR/containers.txt" 2>&1 || true
             df -h > "$WORK_DIR/disk.txt" 2>&1 || true
-            ls -lh /opt/projects/vcguide/backups/ > "$WORK_DIR/existing_backups.txt" 2>&1 || true
+            ls -lh /opt/novectrum/vcguide/backups/ > "$WORK_DIR/existing_backups.txt" 2>&1 || true
 
             PG_USER="vcguide"
             PG_DB="vcguide_db"
-            if [ -f /opt/projects/vcguide/.env ]; then
-              ENV_USER=$(grep -E '^POSTGRES_USER=' /opt/projects/vcguide/.env | head -n1 | cut -d= -f2- | tr -d '"' | tr -d "'" || true)
-              ENV_DB=$(grep -E '^POSTGRES_DB=' /opt/projects/vcguide/.env | head -n1 | cut -d= -f2- | tr -d '"' | tr -d "'" || true)
+            if [ -f /opt/novectrum/vcguide/.env ]; then
+              ENV_USER=$(grep -E '^POSTGRES_USER=' /opt/novectrum/vcguide/.env | head -n1 | cut -d= -f2- | tr -d '"' | tr -d "'" || true)
+              ENV_DB=$(grep -E '^POSTGRES_DB=' /opt/novectrum/vcguide/.env | head -n1 | cut -d= -f2- | tr -d '"' | tr -d "'" || true)
               if [ -n "$ENV_USER" ]; then PG_USER="$ENV_USER"; fi
               if [ -n "$ENV_DB" ]; then PG_DB="$ENV_DB"; fi
             fi
@@ -182,7 +182,7 @@ jobs:
             else
               echo "postgres_status=not_running" >> "$WORK_DIR/manifest.txt"
               mkdir -p "$WORK_DIR/preexisting_backups"
-              LATEST_BACKUPS=$(ls -1t /opt/projects/vcguide/backups/pg_*.sql.gz 2>/dev/null | head -n 2 || true)
+              LATEST_BACKUPS=$(ls -1t /opt/novectrum/vcguide/backups/pg_*.sql.gz 2>/dev/null | head -n 2 || true)
               if [ -n "$LATEST_BACKUPS" ]; then
                 for f in $LATEST_BACKUPS; do
                   cp "$f" "$WORK_DIR/preexisting_backups/"
