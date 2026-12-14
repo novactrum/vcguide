@@ -73,7 +73,7 @@ jobs:
           retention-days: 1
 
   deploy-stack-vps:
-    name: Deploy Stack Integrada (VPS Ryzen)
+    name: Deploy Stack Integrada (Novactrum)
     needs: validate-all
     runs-on: ubuntu-latest
     concurrency:
@@ -88,37 +88,29 @@ jobs:
 
       - name: Configurar SSH da VPS
         env:
-          SSH_KEY: ${{ secrets.DEV_RYZEN_SSH_KEY || secrets.DEV_VPS_SSH_KEY || secrets.RYZEN_SSH_KEY || secrets.VPS_SSH_KEY }}
-          HOST_IP: ${{ secrets.DEV_RYZEN_IP || secrets.DEV_VPS_IP || secrets.RYZEN_IP || secrets.VPS_IP }}
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          HOST_IP: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
         run: |
-          if [ -z "$SSH_KEY" ]; then
-            echo "Erro: Chave SSH da VPS nao configurada nos Secrets."
+          if [ -z "$SSH_KEY" ] || [ -z "$HOST_IP" ] || [ -z "$VPS_USER" ] || [ -z "$KNOWN_HOSTS" ]; then
+            echo "Erro: Secrets VPS_HOST, VPS_USER, VPS_SSH_KEY e VPS_SSH_KNOWN_HOSTS sao obrigatorios."
             exit 1
           fi
           mkdir -p ~/.ssh
-          echo "$SSH_KEY" > ~/.ssh/vps_key
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/vps_key
           chmod 600 ~/.ssh/vps_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
 
-          TARGET_IP="${HOST_IP:-}"
-          if [ -z "$TARGET_IP" ]; then
-            echo "Erro: IP da VPS (DEV_RYZEN_IP / RYZEN_IP) nao configurado nos Secrets."
-            exit 1
-          fi
-          if [ -n "${{ secrets.VPS_SSH_KNOWN_HOSTS }}" ]; then
-            echo "${{ secrets.VPS_SSH_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
-            chmod 600 ~/.ssh/known_hosts
-            SSH_HOST_CHECK="yes"
-          else
-            touch ~/.ssh/known_hosts
-            chmod 600 ~/.ssh/known_hosts
-            SSH_HOST_CHECK="accept-new"
-          fi
           cat <<EOF > ~/.ssh/config
           Host vps
-              HostName $TARGET_IP
-              User root
+              HostName $HOST_IP
+              User $VPS_USER
               IdentityFile ~/.ssh/vps_key
-              StrictHostKeyChecking $SSH_HOST_CHECK
+              IdentitiesOnly yes
+              StrictHostKeyChecking yes
               UserKnownHostsFile ~/.ssh/known_hosts
               ConnectTimeout 20
               ServerAliveInterval 15
@@ -138,17 +130,16 @@ jobs:
           NEXT_PUBLIC_ADSENSE_CLIENT_ID: ${{ vars.NEXT_PUBLIC_ADSENSE_CLIENT_ID || 'ca-pub-4932847183713785' }}
           GRAFANA_ROOT_URL: ${{ vars.GRAFANA_ROOT_URL || 'https://grafana.vcguide.com.br' }}
           GRAFANA_DOMAIN: ${{ vars.GRAFANA_DOMAIN || 'grafana.vcguide.com.br' }}
-          CERTBOT_EMAIL: ${{ vars.CERTBOT_EMAIL || 'contato@vcguide.com.br' }}
         run: |
           ssh vps << ENDSSH
             set -e
-            exec 9>/tmp/vcguide-vps-deploy.lock
+            mkdir -p /opt/novactrum/products/vcguide /opt/novactrum/products/vcguide/backups
+            exec 9>/opt/novactrum/products/vcguide/.deploy.lock
             flock -w 300 9
-            mkdir -p /opt/novectrum/vcguide /opt/novectrum/vcguide/backups
-            rm -rf /opt/novectrum/vcguide/infra/grafana/provisioning/dashboards
-            tar -xzf /tmp/vcguide-stack.tar.gz -C /opt/novectrum/vcguide
+            rm -rf /opt/novactrum/products/vcguide/infra/grafana/provisioning/dashboards
+            tar -xzf /tmp/vcguide-stack.tar.gz -C /opt/novactrum/products/vcguide
             rm -f /tmp/vcguide-stack.tar.gz
-            cd /opt/novectrum/vcguide
+            cd /opt/novactrum/products/vcguide
 
             if [ ! -f .env ]; then
               cp .env.example .env
@@ -222,18 +213,18 @@ jobs:
             set +a
 
             if docker ps --format '{{.Names}}' | grep -qx 'vcguide-postgres'; then
-              BACKUP_FILE="/opt/novectrum/vcguide/backups/pg_\$(date +%Y%m%d_%H%M%S).sql.gz"
+              BACKUP_FILE="/opt/novactrum/products/vcguide/backups/pg_\$(date +%Y%m%d_%H%M%S).sql.gz"
               docker exec vcguide-postgres pg_dump -U "\${POSTGRES_USER:-vcguide}" "\${POSTGRES_DB:-vcguide_db}" | gzip > "\$BACKUP_FILE" || true
-              ls -1t /opt/novectrum/vcguide/backups/pg_*.sql.gz 2>/dev/null | tail -n +8 | xargs -r rm -f
+              ls -1t /opt/novactrum/products/vcguide/backups/pg_*.sql.gz 2>/dev/null | tail -n +8 | xargs -r rm -f
             fi
 
-            mkdir -p /opt/novectrum/vcguide/gtadb-assets
-            if [ ! -d /opt/novectrum/vcguide/gtadb-assets/.git ]; then
-              rm -rf /opt/novectrum/vcguide/gtadb-assets
-              git clone --depth 1 --filter=blob:none --sparse https://github.com/rolux/gtadb.org.git /opt/novectrum/vcguide/gtadb-assets
-              cd /opt/novectrum/vcguide/gtadb-assets
+            mkdir -p /opt/novactrum/products/vcguide/gtadb-assets
+            if [ ! -d /opt/novactrum/products/vcguide/gtadb-assets/.git ]; then
+              rm -rf /opt/novactrum/products/vcguide/gtadb-assets
+              git clone --depth 1 --filter=blob:none --sparse https://github.com/rolux/gtadb.org.git /opt/novactrum/products/vcguide/gtadb-assets
+              cd /opt/novactrum/products/vcguide/gtadb-assets
               git sparse-checkout set map/data/6 map/photos/6 "maps/tiles/6/day" "maps/tiles/6/dupzor,51" "maps/tiles/6/yanis,18"
-              cd /opt/novectrum/vcguide
+              cd /opt/novactrum/products/vcguide
             fi
 
             export NEXT_PUBLIC_APP_URL="\$RESOLVED_APP_URL"
@@ -308,45 +299,12 @@ jobs:
             curl -fsS "http://127.0.0.1:3400/api/health"
             echo ""
 
-            # Configurar Nginx do Host (vcguide.com.br, grafana.vcguide.com.br e tela de migração dos domínios antigos)
-            if [ -d /etc/nginx/sites-available ]; then
-              mkdir -p /var/www/vcguide-legacy
-              cp /opt/novectrum/vcguide/infra/nginx/legacy-domain-notice.html /var/www/vcguide-legacy/legacy-domain-notice.html
+            # Atualizar aviso de dominios legados e recarregar Nginx via sudo restrito
+            if [ -d /var/www/vcguide-legacy ]; then
+              cp /opt/novactrum/products/vcguide/infra/nginx/legacy-domain-notice.html /var/www/vcguide-legacy/legacy-domain-notice.html
               chmod 644 /var/www/vcguide-legacy/legacy-domain-notice.html
-
-              if [ ! -f /etc/nginx/sites-available/vcguide.com.br.conf ]; then
-                cp /opt/novectrum/vcguide/infra/nginx/host-vcguide.conf /etc/nginx/sites-available/vcguide.com.br.conf
-              fi
-              if [ ! -f /etc/nginx/sites-available/grafana.vcguide.com.br.conf ]; then
-                cp /opt/novectrum/vcguide/infra/nginx/host-grafana.vcguide.conf /etc/nginx/sites-available/grafana.vcguide.com.br.conf
-              fi
-              if [ ! -f /etc/nginx/sites-available/vcguide-legacy-domains.conf ]; then
-                cp /opt/novectrum/vcguide/infra/nginx/host-legacy-domains.conf /etc/nginx/sites-available/vcguide-legacy-domains.conf
-              fi
-
-              ln -sf /etc/nginx/sites-available/vcguide.com.br.conf /etc/nginx/sites-enabled/vcguide.com.br.conf
-              ln -sf /etc/nginx/sites-available/grafana.vcguide.com.br.conf /etc/nginx/sites-enabled/grafana.vcguide.com.br.conf
-              ln -sf /etc/nginx/sites-available/vcguide-legacy-domains.conf /etc/nginx/sites-enabled/vcguide-legacy-domains.conf
-
-              rm -f /etc/nginx/sites-enabled/gta6maps /etc/nginx/sites-enabled/grafana.gta6maps \
-                    /etc/nginx/sites-enabled/host-gta6maps.conf /etc/nginx/sites-enabled/host-grafana.gta6maps.conf || true
-
-              nginx -t && systemctl reload nginx
-
-              if ! command -v certbot >/dev/null 2>&1; then
-                apt-get update -qq && apt-get install -y -qq certbot python3-certbot-nginx || true
-              fi
-
-              if command -v certbot >/dev/null 2>&1; then
-                if [ ! -f /etc/letsencrypt/live/vcguide.com.br/fullchain.pem ]; then
-                  certbot --nginx -d vcguide.com.br -d www.vcguide.com.br --non-interactive --agree-tos --email "${CERTBOT_EMAIL}" --redirect --hsts || true
-                fi
-                if [ ! -f /etc/letsencrypt/live/grafana.vcguide.com.br/fullchain.pem ]; then
-                  certbot --nginx -d grafana.vcguide.com.br --non-interactive --agree-tos --email "${CERTBOT_EMAIL}" --redirect --hsts || true
-                fi
-                nginx -t && systemctl reload nginx
-              fi
             fi
+            sudo /usr/sbin/nginx -t && sudo /bin/systemctl reload nginx
 
             docker image prune -f
             docker ps --filter "name=vcguide"

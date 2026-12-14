@@ -24,112 +24,37 @@ jobs:
     steps:
       - name: Configure SSH and Verify Connectivity
         env:
-          PRIMARY_KEY: ${{ secrets.DEV_RYZEN_SSH_KEY }}
-          PRIMARY_IP: ${{ secrets.DEV_RYZEN_IP }}
-          FALLBACK_KEY: ${{ secrets.RYZEN_SSH_KEY }}
-          FALLBACK_IP: ${{ secrets.RYZEN_IP }}
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          HOST_IP: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
           KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
+          if [ -z "$SSH_KEY" ] || [ -z "$HOST_IP" ] || [ -z "$VPS_USER" ] || [ -z "$KNOWN_HOSTS" ]; then
+            echo "Error: VPS_HOST, VPS_USER, VPS_SSH_KEY, and VPS_SSH_KNOWN_HOSTS secrets are required."
+            exit 1
+          fi
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
-
-          if [ -n "$KNOWN_HOSTS" ]; then
-            printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-            chmod 600 ~/.ssh/known_hosts
-            SSH_HOST_CHECK="yes"
-          else
-            touch ~/.ssh/known_hosts
-            chmod 600 ~/.ssh/known_hosts
-            SSH_HOST_CHECK="accept-new"
-          fi
-
-          CANDIDATE_KEYS=""
-          if [ -n "$PRIMARY_KEY" ]; then
-            printf '%s\n' "$PRIMARY_KEY" > ~/.ssh/key_primary
-            chmod 600 ~/.ssh/key_primary
-            CANDIDATE_KEYS="$CANDIDATE_KEYS ~/.ssh/key_primary"
-          fi
-          if [ -n "$FALLBACK_KEY" ]; then
-            printf '%s\n' "$FALLBACK_KEY" > ~/.ssh/key_fallback
-            chmod 600 ~/.ssh/key_fallback
-            CANDIDATE_KEYS="$CANDIDATE_KEYS ~/.ssh/key_fallback"
-          fi
-
-          if [ -z "$CANDIDATE_KEYS" ]; then
-            echo "Error: Neither DEV_RYZEN_SSH_KEY nor RYZEN_SSH_KEY is configured."
-            exit 1
-          fi
-
-          IPS=""
-          for candidate_ip in "${PRIMARY_IP:-}" "${FALLBACK_IP:-}"; do
-            if [ -n "$candidate_ip" ]; then
-              case " $IPS " in
-                *" $candidate_ip "*) ;;
-                *) IPS="$IPS $candidate_ip" ;;
-              esac
-            fi
-          done
-
-          if [ -z "$IPS" ]; then
-            echo "Error: Neither DEV_RYZEN_IP nor RYZEN_IP is configured."
-            exit 1
-          fi
-
-          WORKING_KEY=""
-          WORKING_IP=""
-
-          # Prefer matching pairs first, then cross-combinations
-          test_ssh() {
-            local key_path="$1"
-            local host_ip="$2"
-            [ -n "$key_path" ] && [ -n "$host_ip" ] || return 1
-            ssh -i "$key_path" \
-              -o IdentitiesOnly=yes \
-              -o BatchMode=yes \
-              -o ConnectTimeout=15 \
-              -o StrictHostKeyChecking="$SSH_HOST_CHECK" \
-              -o UserKnownHostsFile=~/.ssh/known_hosts \
-              "root@${host_ip}" true 2>/tmp/ssh_err.log
-          }
-
-          if [ -f ~/.ssh/key_primary ] && [ -n "${PRIMARY_IP:-}" ] && test_ssh ~/.ssh/key_primary "${PRIMARY_IP}"; then
-            WORKING_KEY=~/.ssh/key_primary
-            WORKING_IP="${PRIMARY_IP}"
-          elif [ -f ~/.ssh/key_fallback ] && [ -n "${FALLBACK_IP:-${PRIMARY_IP:-}}" ] && test_ssh ~/.ssh/key_fallback "${FALLBACK_IP:-${PRIMARY_IP:-}}"; then
-            WORKING_KEY=~/.ssh/key_fallback
-            WORKING_IP="${FALLBACK_IP:-${PRIMARY_IP:-}}"
-          else
-            for k in $CANDIDATE_KEYS; do
-              for ip in $IPS; do
-                if test_ssh "$k" "$ip"; then
-                  WORKING_KEY="$k"
-                  WORKING_IP="$ip"
-                  break 2
-                fi
-              done
-            done
-          fi
-
-          if [ -z "$WORKING_KEY" ] || [ -z "$WORKING_IP" ]; then
-            echo "Error: All configured SSH keys and target IPs failed authentication or connection."
-            cat /tmp/ssh_err.log || true
-            exit 1
-          fi
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/vps_key
+          chmod 600 ~/.ssh/vps_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
 
           cat <<EOF > ~/.ssh/config
           Host vps
-              HostName ${WORKING_IP}
-              User root
-              IdentityFile ${WORKING_KEY}
+              HostName ${HOST_IP}
+              User ${VPS_USER}
+              IdentityFile ~/.ssh/vps_key
               IdentitiesOnly yes
-              StrictHostKeyChecking ${SSH_HOST_CHECK}
+              StrictHostKeyChecking yes
               UserKnownHostsFile ~/.ssh/known_hosts
               ConnectTimeout 20
               ServerAliveInterval 15
               ServerAliveCountMax 3
           EOF
           chmod 600 ~/.ssh/config
+          ssh vps true
           echo "SSH connectivity verified cleanly."
 
       - name: Dump PostgreSQL Read-Only from VPS
@@ -146,13 +71,13 @@ jobs:
 
             docker ps -a --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}' > "$WORK_DIR/containers.txt" 2>&1 || true
             df -h > "$WORK_DIR/disk.txt" 2>&1 || true
-            ls -lh /opt/novectrum/vcguide/backups/ > "$WORK_DIR/existing_backups.txt" 2>&1 || true
+            ls -lh /opt/novactrum/products/vcguide/backups/ > "$WORK_DIR/existing_backups.txt" 2>&1 || true
 
             PG_USER="vcguide"
             PG_DB="vcguide_db"
-            if [ -f /opt/novectrum/vcguide/.env ]; then
-              ENV_USER=$(grep -E '^POSTGRES_USER=' /opt/novectrum/vcguide/.env | head -n1 | cut -d= -f2- | tr -d '"' | tr -d "'" || true)
-              ENV_DB=$(grep -E '^POSTGRES_DB=' /opt/novectrum/vcguide/.env | head -n1 | cut -d= -f2- | tr -d '"' | tr -d "'" || true)
+            if [ -f /opt/novactrum/products/vcguide/.env ]; then
+              ENV_USER=$(grep -E '^POSTGRES_USER=' /opt/novactrum/products/vcguide/.env | head -n1 | cut -d= -f2- | tr -d '"' | tr -d "'" || true)
+              ENV_DB=$(grep -E '^POSTGRES_DB=' /opt/novactrum/products/vcguide/.env | head -n1 | cut -d= -f2- | tr -d '"' | tr -d "'" || true)
               if [ -n "$ENV_USER" ]; then PG_USER="$ENV_USER"; fi
               if [ -n "$ENV_DB" ]; then PG_DB="$ENV_DB"; fi
             fi
@@ -182,7 +107,7 @@ jobs:
             else
               echo "postgres_status=not_running" >> "$WORK_DIR/manifest.txt"
               mkdir -p "$WORK_DIR/preexisting_backups"
-              LATEST_BACKUPS=$(ls -1t /opt/novectrum/vcguide/backups/pg_*.sql.gz 2>/dev/null | head -n 2 || true)
+              LATEST_BACKUPS=$(ls -1t /opt/novactrum/products/vcguide/backups/pg_*.sql.gz 2>/dev/null | head -n 2 || true)
               if [ -n "$LATEST_BACKUPS" ]; then
                 for f in $LATEST_BACKUPS; do
                   cp "$f" "$WORK_DIR/preexisting_backups/"
