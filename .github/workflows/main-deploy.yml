@@ -213,8 +213,13 @@ jobs:
             set +a
 
             if docker ps --format '{{.Names}}' | grep -qx 'vcguide-postgres'; then
+              umask 077
               BACKUP_FILE="/opt/novactrum/products/vcguide/backups/pg_\$(date +%Y%m%d_%H%M%S).sql.gz"
-              docker exec vcguide-postgres pg_dump -U "\${POSTGRES_USER:-vcguide}" "\${POSTGRES_DB:-vcguide_db}" | gzip > "\$BACKUP_FILE" || true
+              if docker exec vcguide-postgres pg_dump -U "\${POSTGRES_USER:-vcguide}" "\${POSTGRES_DB:-vcguide_db}" | gzip > "\${BACKUP_FILE}.tmp"; then
+                mv "\${BACKUP_FILE}.tmp" "\$BACKUP_FILE"
+              else
+                rm -f "\${BACKUP_FILE}.tmp"
+              fi
               ls -1t /opt/novactrum/products/vcguide/backups/pg_*.sql.gz 2>/dev/null | tail -n +8 | xargs -r rm -f
             fi
 

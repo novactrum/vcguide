@@ -155,8 +155,13 @@ jobs:
             set +a
 
             if docker ps --format '{{.Names}}' | grep -qx 'vcguide-postgres'; then
+              umask 077
               BACKUP_FILE="/opt/novactrum/products/vcguide/backups/pg_$(date +%Y%m%d_%H%M%S).sql.gz"
-              docker exec vcguide-postgres pg_dump -U "${POSTGRES_USER:-vcguide}" "${POSTGRES_DB:-vcguide_db}" | gzip > "$BACKUP_FILE" || true
+              if docker exec vcguide-postgres pg_dump -U "${POSTGRES_USER:-vcguide}" "${POSTGRES_DB:-vcguide_db}" | gzip > "${BACKUP_FILE}.tmp"; then
+                mv "${BACKUP_FILE}.tmp" "$BACKUP_FILE"
+              else
+                rm -f "${BACKUP_FILE}.tmp"
+              fi
               ls -1t /opt/novactrum/products/vcguide/backups/pg_*.sql.gz 2>/dev/null | tail -n +8 | xargs -r rm -f
             fi
 
@@ -176,6 +181,9 @@ jobs:
               | docker exec -i vcguide-postgres psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER:-vcguide}" -d "${POSTGRES_DB:-vcguide_db}"
 
             docker compose up -d --build --no-deps backend
+            if docker network inspect vps_mail_network >/dev/null 2>&1; then
+              docker network connect vps_mail_network vcguide-backend 2>/dev/null || true
+            fi
 
             echo "Aguardando healthcheck estrito em http://127.0.0.1:3401/v1/public/health?strict=1..."
             HEALTHY=0
@@ -195,8 +203,10 @@ jobs:
 
             printf '%s\n' \
               "GRANT SELECT ON ALL TABLES IN SCHEMA public TO \"${GRAFANA_DB_USER}\";" \
+              "REVOKE SELECT ON TABLE public.auth_verification_codes FROM \"${GRAFANA_DB_USER}\";" \
+              "GRANT SELECT (id, user_id, purpose, attempts, max_attempts, expires_at, consumed_at, created_at) ON TABLE public.auth_verification_codes TO \"${GRAFANA_DB_USER}\";" \
               "REVOKE SELECT ON TABLE public.users FROM \"${GRAFANA_DB_USER}\";" \
-              "GRANT SELECT (id, username, display_name, email, role_id, plan, status, first_login, last_login, first_version, last_version, first_platform, last_platform, last_session_id, preferred_language, avatar_url, registered_at, created_at, updated_at) ON TABLE public.users TO \"${GRAFANA_DB_USER}\";" \
+              "GRANT SELECT (id, username, display_name, email, role_id, plan, status, first_login, last_login, first_version, last_version, first_platform, last_platform, last_session_id, preferred_language, avatar_url, email_verified_at, welcome_email_sent_at, verification_nudge_sent_at, registered_at, created_at, updated_at) ON TABLE public.users TO \"${GRAFANA_DB_USER}\";" \
               | docker exec -i vcguide-postgres psql -v ON_ERROR_STOP=1 -U "${POSTGRES_USER:-vcguide}" -d "${POSTGRES_DB:-vcguide_db}"
 
             curl -fsS "http://127.0.0.1:3401/v1/public/health?strict=1"
