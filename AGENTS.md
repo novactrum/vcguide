@@ -1,8 +1,8 @@
-# GTA6Maps Brasil — Diretrizes Mestras de Engenharia & Arquitetura
+# VC Guide (Novactrum B2C) — Diretrizes Mestras de Engenharia & Arquitetura
 
 Projeto brasileiro de mapa interativo para **GTA 6 (Leonida & Vice City)** construído com arquitetura **desacoplada Front-End (`frontend/`) + Back-End REST (`backend/`) + Configuração JSON (`config/`)**, pronto para Web e futuros apps nativos.
 
-> **Prompt de Onboarding para IAs:** Ao iniciar qualquer nova sessão, leia [docs/AI_BOOTSTRAP_PROMPT.md](file:///Users/lucas/Documents/Develop/gtamaps/gta6maps/docs/AI_BOOTSTRAP_PROMPT.md) e [docs/IMPLEMENTATION_PLAN.md](file:///Users/lucas/Documents/Develop/gtamaps/gta6maps/docs/IMPLEMENTATION_PLAN.md).
+> **Prompt de Onboarding para IAs:** Ao iniciar qualquer nova sessão, leia [docs/AI_BOOTSTRAP_PROMPT.md](docs/AI_BOOTSTRAP_PROMPT.md) e [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
 
 ---
 
@@ -33,15 +33,15 @@ Projeto brasileiro de mapa interativo para **GTA 6 (Leonida & Vice City)** const
 
 ---
 
-## Topologia de Portas na VPS Compartilhada (Ryzen)
+## Topologia de Portas na VPS (Novactrum)
 
 | Serviço | Container | Host (VPS) | Container | Porta Padrão | Motivo |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| **Front-End Web** | `gta6maps-frontend` | `3400` | `3000` | `3000` | Evita Grafana host (`3000`) e Cofrinho API (`3333`) |
-| **Back-End REST** | `gta6maps-backend` | `3401` | `3001` | `3000` | Evita Grafana host (`3000`), Cofrinho (`3333`) e Frontend (`3400`) |
-| **Grafana** | `gta6maps-grafana` | `127.0.0.1:3402` | `3000` | `3000` | Painel de observabilidade em tempo real atrás do Nginx |
-| **PostgreSQL 16** | `gta6maps-postgres` | `127.0.0.1:5434` | `5432` | `5432` | Evita KowaMC (`5432`) e Cofrinho (`5433`); bind loopback |
-| **Redis 7** | `gta6maps-redis` | `127.0.0.1:6381` | `6379` | `6379` | Evita KowaMC (`6379`) e Cofrinho (`6380`); bind loopback + senha |
+| **Front-End Web** | `vcguide-frontend` | `3400` | `3000` | `3000` | Porta dedicada (`PORTS.md`) |
+| **Back-End REST** | `vcguide-backend` | `3401` | `3001` | `3000` | Porta dedicada (`PORTS.md`) |
+| **Grafana** | `vcguide-grafana` | `127.0.0.1:3402` | `3000` | `3000` | Painel de observabilidade em tempo real atrás do Nginx |
+| **PostgreSQL 16** | `vcguide-postgres` | `127.0.0.1:5434` | `5432` | `5432` | Bind loopback dedicado (`PORTS.md`) |
+| **Redis 7** | `vcguide-redis` | `127.0.0.1:6381` | `6379` | `6379` | Bind loopback + senha dedicado (`PORTS.md`) |
 
 ---
 

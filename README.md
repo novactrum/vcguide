@@ -1,4 +1,4 @@
-# 🌴 GTA6Maps Brasil
+# VC Guide (Novactrum B2C)
 
 Mapa interativo brasileiro para **Grand Theft Auto VI (Leonida & Vice City)** construído com arquitetura desacoplada **Front-End (`frontend/`) + Back-End REST (`backend/`) + Configuração 100% JSON (`config/*.config.json`)**, focado exclusivamente no que está **realmente dentro do jogo** (**2.546 pinos in-game em 71 categorias oficiais**), com guias em vídeo, editor de fotos em alta resolução (`GTA VI` vs `Flórida Real`) e checklist híbrido (`localStorage` sem login + sincronização opcional em nuvem no PostgreSQL 16 e Redis 7).
 
@@ -7,9 +7,9 @@ Mapa interativo brasileiro para **Grand Theft Auto VI (Leonida & Vice City)** co
 ## 🤖 Iniciando um Novo Chat com IA (Prompt de Onboarding)
 
 Para iniciar uma nova sessão com qualquer agente de IA já alinhado com nossos padrões POO, SOLID, skills e arquitetura, utilize o prompt pronto em:
-- **[docs/AI_BOOTSTRAP_PROMPT.md](file:///Users/lucas/Documents/Develop/gtamaps/gta6maps/docs/AI_BOOTSTRAP_PROMPT.md)**
-- Regras globais sempre ativas: **[AGENTS.md](file:///Users/lucas/Documents/Develop/gtamaps/gta6maps/AGENTS.md)** e **[.agents/rules/engineering-standards.md](file:///Users/lucas/Documents/Develop/gtamaps/gta6maps/.agents/rules/engineering-standards.md)**
-- Plano técnico e estado atual: **[docs/IMPLEMENTATION_PLAN.md](file:///Users/lucas/Documents/Develop/gtamaps/gta6maps/docs/IMPLEMENTATION_PLAN.md)**
+- **[docs/AI_BOOTSTRAP_PROMPT.md](docs/AI_BOOTSTRAP_PROMPT.md)**
+- Regras globais sempre ativas: **[AGENTS.md](AGENTS.md)** e **[.agents/rules/engineering-standards.md](.agents/rules/engineering-standards.md)**
+- Plano técnico e estado atual: **[docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)**
 
 ---
 
@@ -44,19 +44,19 @@ Para iniciar uma nova sessão com qualquer agente de IA já alinhado com nossos 
 ## 🌿 Estratégia de Branches & Deploys Independentes
 
 - **`main`**: linha base integrada (`backend/`, `frontend/`, `config/`, `.agents/`, `docs/`).
-- **`backend`**: dispara apenas `backend-ci.yml` e `backend-deploy.yml`, atualizando o container `gta6maps-backend` (`--no-deps`) sem derrubar o Front-End.
-- **`frontend`**: dispara apenas `frontend-ci.yml` e `frontend-deploy.yml`, atualizando o container `gta6maps-frontend` (`--no-deps`) sem derrubar o Back-End ou bancos.
+- **`backend`**: dispara apenas `backend-ci.yml` e `backend-deploy.yml`, atualizando o container `vcguide-backend` (`--no-deps`) sem derrubar o Front-End.
+- **`frontend`**: dispara apenas `frontend-ci.yml` e `frontend-deploy.yml`, atualizando o container `vcguide-frontend` (`--no-deps`) sem derrubar o Back-End ou bancos.
 
 ---
 
-## 🐳 Topologia de Portas na VPS Compartilhada (Ryzen)
+## 🐳 Topologia de Portas na VPS (Novactrum)
 
 | Serviço | Container | Porta no Host (VPS) | Porta Default | Motivo da Alteração |
 | :--- | :--- | :---: | :---: | :--- |
-| **GTA6Maps Front-End** | `gta6maps-frontend` | `3400` | `3000` | Evita conflito com Grafana do KowaMC (`3000`) e Cofrinho API (`3333`). |
-| **GTA6Maps Back-End** | `gta6maps-backend` | `3401` | `3000`/`3001` | Evita conflito com KowaMC (`3000`), Cofrinho (`3333`) e Front-End (`3400`). |
-| **GTA6Maps Postgres** | `gta6maps-postgres` | `127.0.0.1:5434` | `5432` | Evita conflito com Postgres do KowaMC (`5432`) e Cofrinho (`5433`), com bind loopback. |
-| **GTA6Maps Redis** | `gta6maps-redis` | `127.0.0.1:6381` | `6379` | Evita conflito com Redis do KowaMC (`6379`) e Cofrinho (`6380`), com bind loopback + senha. |
+| **VC Guide Front-End** | `vcguide-frontend` | `3400` | `3000` | Porta dedicada (`PORTS.md`). |
+| **VC Guide Back-End** | `vcguide-backend` | `3401` | `3000`/`3001` | Porta dedicada (`PORTS.md`). |
+| **VC Guide Postgres** | `vcguide-postgres` | `127.0.0.1:5434` | `5432` | Bind loopback dedicado (`PORTS.md`). |
+| **VC Guide Redis** | `vcguide-redis` | `127.0.0.1:6381` | `6379` | Bind loopback + senha dedicado (`PORTS.md`). |
 
 ---
 
