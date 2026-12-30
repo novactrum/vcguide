@@ -11,7 +11,7 @@ Este guia define as regras de modelagem relacional, integridade referencial (PK/
 
 ## 1. Infraestrutura & Topologia de Portas (VPS Compartilhada)
 
-- **Host VPS / Ryzen**: compartilha containers do **KowaMC/panel** (`5432`) e do **Cofrinho** (`5433`).
+- **Host VPS / Ryzen**: compartilha o host com o **Pigger** (`5435`, ver `novactrum-infra/PORTS.md`).
 - **Mapeamento Docker do GTA6Maps**: **`"127.0.0.1:5434:5432"`** (Porta padrão: `5432:5432`).
 - **Acesso exclusivo pelo Back-End**: apenas `gta6maps-backend` acessa `postgres:5432` na rede `gta6maps_network`.
 
