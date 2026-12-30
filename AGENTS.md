@@ -19,7 +19,7 @@ Projeto brasileiro de mapa interativo para **GTA 6 (Leonida & Vice City)** const
    - Todas as tabelas (`roles`, `users`, `users_sessions`, `users_preferences`, `user_oauth_accounts`, `user_roles`, `role_history`, `regions`, `categories`, `pins`, `pin_videos`, `pin_submissions`, `user_checklists`, `cheat_codes`, `log_errors`) usam `BIGSERIAL` numérico (`1, 2, 3...`), `BIGINT` epoch ms (`Date.now()`) e FKs explícitas (`ON DELETE CASCADE | RESTRICT | SET NULL`).
    - `users` exige e-mail único + `@username` único (case-insensitive) e permite login via `@username` ou `email`.
    - `pins` armazena o catálogo completo de pinos verificados de `config/pins.seed.json` e contribuições aprovadas da comunidade (com `game_photo_url` e `real_photo_url` editáveis em alta resolução) distribuídos nas categorias configuradas em `config/categories.config.json`.
-   - O schema relacional completo conta com **18 tabelas** (`roles`, `users`, `users_sessions`, `users_preferences`, `user_oauth_accounts`, `user_roles`, `role_history`, `regions`, `categories`, `pins`, `pin_videos`, `pin_tips`, `pin_submissions`, `user_checklists`, `user_video_votes`, `user_tip_votes`, `cheat_codes`, `log_errors`, além de `api_request_logs` e `analytics_events` de telemetria).
+   - O schema relacional completo conta com **42 tabelas** (`roles`, `users`, `users_sessions`, `users_preferences`, `user_oauth_accounts`, `user_roles`, `role_history`, `regions`, `neighborhoods`, `categories`, `pins`, `pin_videos`, `pin_submissions`, `user_checklists`, `cheat_codes`, `log_errors`, `analytics_events`, `api_request_logs`, `pin_tips`, `user_video_votes`, `user_tip_votes`, `store_items`, `outfits`, `outfit_items`, `user_saved_outfits`, `user_outfit_votes`, `vehicles`, `vehicle_locations`, `user_garage_vehicles`, `user_vehicle_votes`, `easter_egg_guides`, `easter_egg_steps`, `user_easter_egg_progress`, `user_easter_egg_votes`, `user_personal_notes`, `user_save_slots`, `user_progress_entries`, `auth_verification_codes`, `mail_delivery_logs`, `mail_mailbox_snapshots`, `mail_server_messages` e `automated_email_templates`).
 4. **Redis (`gta6maps:*`)**: sessões `<1ms` (`gta6maps:session:<uuid>`), cache público (`gta6maps:pins:published:v4`), circuit breaker não-bloqueante com auto-recuperação, TTL obrigatório, rate limit atômico via Lua e invalidação `SCAN + PIPELINE DEL` (proibido `KEYS *`).
 5. **Algoritmos Precisos**: matemática espacial 2D, normalização planar (`[-16384..16384]` -> `[-90..90]`), bounding box, validação de URL segura (`SafeUrlValidator`) e otimização de rota em `backend/src/domain/algorithms/` com testes unitários.
 6. **Zero Hardcoding (`config/*.config.json`, Sprite Atlas 2x & Assets Físicos)**: tudo configurável via JSON validado por Zod + Sprite Atlas 2x pré-gerado (`leonida-v1@2x.png`/`.json` via `frontend/scripts/build-sprite-atlas.mjs`) + validação física automatizada via `frontend/scripts/validate-assets.mjs`.
@@ -37,8 +37,9 @@ Projeto brasileiro de mapa interativo para **GTA 6 (Leonida & Vice City)** const
 
 | Serviço | Container | Host (VPS) | Container | Porta Padrão | Motivo |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| **Front-End Web** | `vcguide-frontend` | `3400` | `3000` | `3000` | Porta dedicada (`PORTS.md`) |
-| **Back-End REST** | `vcguide-backend` | `3401` | `3001` | `3000` | Porta dedicada (`PORTS.md`) |
+| **Nginx Gateway** | `vcguide-nginx` | `127.0.0.1:8810` | `80` | `80` | Reverse proxy único (`PORTS.md`) |
+| **Front-End Web** | `vcguide-frontend` | `127.0.0.1:3400` | `3000` | `3000` | Porta dedicada (`PORTS.md`) |
+| **Back-End REST** | `vcguide-backend` | `127.0.0.1:3401` | `3001` | `3000` | Porta dedicada (`PORTS.md`) |
 | **Grafana** | `vcguide-grafana` | `127.0.0.1:3402` | `3000` | `3000` | Painel de observabilidade em tempo real atrás do Nginx |
 | **PostgreSQL 16** | `vcguide-postgres` | `127.0.0.1:5434` | `5432` | `5432` | Bind loopback dedicado (`PORTS.md`) |
 | **Redis 7** | `vcguide-redis` | `127.0.0.1:6381` | `6379` | `6379` | Bind loopback + senha dedicado (`PORTS.md`) |

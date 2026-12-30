@@ -1,6 +1,6 @@
 # Especificações de Features (`specs/`) — Spec-Driven Development
 
-Este diretório armazena as especificações, planos técnicos, modelos de dados, contratos REST, checklists e listas de tarefas de cada nova funcionalidade ou módulo do **GTA6Maps Brasil** usando o fluxo **GitHub Spec Kit (`spec-kit`)**.
+Este diretório armazena as especificações, planos técnicos, modelos de dados, contratos REST, checklists e listas de tarefas de cada nova funcionalidade ou módulo do **VC Guide** usando o fluxo **GitHub Spec Kit (`spec-kit`)**.
 
 ## Estrutura de Cada Feature
 

@@ -44,21 +44,8 @@ export class CsrfGuard {
     );
   }
 
-  private buildAllowedOrigins(request: FastifyRequest): Set<string> {
-    const allowed = new Set(this.allowedOrigins);
-    const rawHost =
-      (request.headers["x-forwarded-host"] as string | undefined) ??
-      request.headers.host;
-    if (typeof rawHost === "string" && rawHost.trim().length > 0) {
-      const host = rawHost.split(",")[0]!.trim().toLowerCase();
-      allowed.add(`https://${host}`);
-      allowed.add(`http://${host}`);
-    }
-    return allowed;
-  }
-
   private assertOriginAllowed(request: FastifyRequest): void {
-    const allowed = this.buildAllowedOrigins(request);
+    const allowed = this.allowedOrigins;
     if (allowed.size === 0) return;
 
     const rawOrigin = request.headers.origin;

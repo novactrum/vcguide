@@ -21,6 +21,7 @@ describe("FastifyAppBuilder REST API (Users, Sessions, Roles, Translates, RFC 94
   const env = new EnvConfig({
     NODE_ENV: "test",
     AUTO_MIGRATE: "false",
+    CORS_ORIGIN: "https://vcguide.com.br,http://localhost:3400",
     CONFIG_DIR: path.resolve(import.meta.dirname, "../../config"),
     JWT_SECRET: "vitest_super_secret_key_32_characters_long",
   });
