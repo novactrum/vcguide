@@ -11,9 +11,9 @@ Este guia define as regras de chaves, TTLs, serialização, circuit breaker e pr
 
 ## 1. Infraestrutura & Topologia de Portas (VPS Compartilhada)
 
-- **Host VPS / Ryzen**: compartilha **KowaMC/panel** (`6379`) e **Cofrinho** (`6380`).
+- **Host VPS / Ryzen**: compartilha o host com **Pigger** (`6382`).
 - **Mapeamento Docker do GTA6Maps**: **`"127.0.0.1:6381:6379"`** (Porta padrão: `6379:6379`).
-  - Evita conflito com `db_redis` (`6379`) e `cofrinho-redis` (`6380`).
+  - Evita conflito com `pigger-redis` (`6382`) e demais stacks isoladas da VPS (ver `novactrum-infra/PORTS.md`).
   - Bind estrito em `127.0.0.1` + `--requirepass` + `--maxmemory 256mb --maxmemory-policy allkeys-lru --appendonly no`.
 - **Acesso Restrito ao Backend**: apenas `gta6maps-backend` acessa `redis:6379` na rede `gta6maps_network`. O `frontend/` não acessa o Redis diretamente.
 
