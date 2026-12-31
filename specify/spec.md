@@ -2,7 +2,7 @@
 
 - **Projeto:** `products/vcguide` (`https://vcguide.com.br` — Produto B2C)
 - **Status:** `Active`
-- **Atualizado em:** `2026-12-23`
+- **Atualizado em:** `2026-12-31`
 - **Spec Skill:** `novactrum-spec-workflow`
 
 ---
@@ -41,7 +41,7 @@ Jogadores e entusiastas precisam de um guia rápido, interativo e organizado em 
 ## 7. Segurança, Privacidade (LGPD) & Restrições
 - Coleta analítica respeitando consentimento e uso anônimo quando aplicável.
 - Respeito estrito a direitos autorais e marcas de terceiros.
-- Zero segredos versionados no Git (repositório público!).
+- Zero segredos versionados no Git (repositório público!). O `docker-compose.yml` exige `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `JWT_SECRET`, `GRAFANA_ADMIN_PASSWORD` e `GRAFANA_DB_PASSWORD` (`:?required`), sem senha default.
 
 ## 8. Critérios de Sucesso Mensuráveis
 - [ ] Validação de assets, lint, typecheck e build verdes em toda PR.
