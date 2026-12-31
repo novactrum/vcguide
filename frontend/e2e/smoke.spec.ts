@@ -1,8 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { installPublicApiMocks } from "./helpers/mock-public-api";
 
 test.describe("VC Guide — Smoke & E2E", () => {
   test.beforeEach(async ({ page }) => {
+    await installPublicApiMocks(page);
     await page.addInitScript(() => {
       window.localStorage.setItem("gta6maps-welcome-dismissed-v1", "1");
       window.localStorage.setItem(
@@ -38,7 +40,7 @@ test.describe("VC Guide — Smoke & E2E", () => {
     // Abre busca rápida (Ctrl+K) e fecha com ESC
     await page.keyboard.press("Control+k");
     await expect(
-      page.getByPlaceholder(/Buscar locais/i)
+      page.getByRole("dialog").getByPlaceholder(/Buscar locais/i)
     ).toBeVisible();
     await page.keyboard.press("Escape");
   });
@@ -101,7 +103,7 @@ test.describe("VC Guide — Smoke & E2E", () => {
     await page.goto("/");
     await expect(page.getByText(/Buscar em Leonida/i).first()).toBeVisible();
     await page.getByRole("button", { name: /Abrir menu de navegação/i }).click();
-    await expect(page.getByRole("link", { name: /Códigos/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Códigos/i }).first()).toBeVisible();
 
     const axeResults = await new AxeBuilder({ page })
       .disableRules(["color-contrast"])

@@ -1,8 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { installPublicApiMocks } from "./helpers/mock-public-api";
 
 test.describe("VC Guide — Outfits, Vehicles & Easter Eggs Catalog E2E", () => {
   test.beforeEach(async ({ page }) => {
+    await installPublicApiMocks(page);
     await page.addInitScript(() => {
       window.localStorage.setItem("gta6maps-welcome-dismissed-v1", "1");
       window.localStorage.setItem(
