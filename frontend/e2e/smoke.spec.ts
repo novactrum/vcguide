@@ -1,8 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { installPublicApiMocks } from "./helpers/mock-public-api";
 
-test.describe("GTA6 Maps — Smoke & E2E", () => {
+test.describe("VC Guide — Smoke & E2E", () => {
   test.beforeEach(async ({ page }) => {
+    await installPublicApiMocks(page);
     await page.addInitScript(() => {
       window.localStorage.setItem("gta6maps-welcome-dismissed-v1", "1");
       window.localStorage.setItem(
@@ -22,7 +24,7 @@ test.describe("GTA6 Maps — Smoke & E2E", () => {
     page,
   }) => {
     await page.goto("/");
-    await expect(page.getByText("GTA6 Maps").first()).toBeVisible();
+    await expect(page.getByRole("img", { name: "VC Guide" }).first()).toBeVisible();
     await expect(page.getByText("Mapa de Exploração").first()).toBeVisible();
 
     /* Alterna idioma para EN-US via dropdown */
@@ -38,7 +40,7 @@ test.describe("GTA6 Maps — Smoke & E2E", () => {
     // Abre busca rápida (Ctrl+K) e fecha com ESC
     await page.keyboard.press("Control+k");
     await expect(
-      page.getByPlaceholder(/Buscar locais, categorias ou regiões/i)
+      page.getByRole("dialog").getByPlaceholder(/Buscar locais/i)
     ).toBeVisible();
     await page.keyboard.press("Escape");
   });
@@ -57,7 +59,7 @@ test.describe("GTA6 Maps — Smoke & E2E", () => {
     const loginBtn = page.getByRole("button", { name: /Entrar/i }).first();
     await loginBtn.click();
     await expect(
-      page.getByRole("heading", { name: /Entrar/i })
+      page.getByRole("heading", { name: /Entrar/i }).first()
     ).toBeVisible();
     await expect(page.getByText(/Manter conectado/i)).toBeVisible();
     await page.keyboard.press("Escape");
@@ -76,7 +78,7 @@ test.describe("GTA6 Maps — Smoke & E2E", () => {
   }) => {
     await page.goto("/codigos");
     await expect(
-      page.getByRole("heading", { name: /Códigos de Trapaça/i })
+      page.getByRole("heading", { name: /Códigos de Trapaça/i, level: 1 })
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: /PlayStation 5/i })
@@ -99,9 +101,9 @@ test.describe("GTA6 Maps — Smoke & E2E", () => {
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
-    await expect(page.getByText("Mapa de Exploração").first()).toBeVisible();
+    await expect(page.getByText(/Buscar em Leonida/i).first()).toBeVisible();
     await page.getByRole("button", { name: /Abrir menu de navegação/i }).click();
-    await expect(page.getByRole("link", { name: /Códigos/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Códigos/i }).first()).toBeVisible();
 
     const axeResults = await new AxeBuilder({ page })
       .disableRules(["color-contrast"])
@@ -116,7 +118,7 @@ test.describe("GTA6 Maps — Smoke & E2E", () => {
     const res = await request.get("/manifest.webmanifest");
     expect(res.status()).toBe(200);
     const json = await res.json();
-    expect(json.short_name).toBe("GTA6 Maps");
+    expect(json.short_name).toBe("VC Guide");
     expect(json.display).toBe("standalone");
   });
 });

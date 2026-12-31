@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "type": "module",
   "private": true,
-  "description": "API REST desacoplada (POO + SOLID) para o GTA6Maps Brasil",
+  "description": "API REST desacoplada (POO + SOLID) para o VC Guide",
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",

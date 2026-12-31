@@ -2,6 +2,7 @@
   "name": "gta6maps-frontend",
   "version": "0.1.0",
   "private": true,
+  "description": "Frontend Web (Next.js) do VC Guide",
   "scripts": {
     "dev": "next dev",
     "prebuild": "npm run prepare:maplibre",
