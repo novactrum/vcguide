@@ -1007,6 +1007,10 @@ export function OutfitsClient({
                               "ui.fashion.plot_shopping_route",
                               "Traçar rota de compras"
                             )}
+                            aria-label={t(
+                              "ui.fashion.plot_shopping_route",
+                              "Traçar rota de compras"
+                            )}
                             className="inline-flex items-center gap-1 rounded-md border border-sky-400/40 bg-sky-500/15 px-2.5 py-1.5 text-[11px] font-bold text-sky-200 transition hover:bg-sky-500/30"
                           >
                             <Route className="size-3.5" />

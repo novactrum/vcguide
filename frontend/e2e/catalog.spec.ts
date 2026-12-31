@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test.describe("GTA6 Maps — Outfits, Vehicles & Easter Eggs Catalog E2E", () => {
+test.describe("VC Guide — Outfits, Vehicles & Easter Eggs Catalog E2E", () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
       window.localStorage.setItem("gta6maps-welcome-dismissed-v1", "1");
@@ -23,7 +23,7 @@ test.describe("GTA6 Maps — Outfits, Vehicles & Easter Eggs Catalog E2E", () =>
   }) => {
     await page.goto("/outfits");
     await expect(
-      page.getByRole("heading", { name: /Outfits/i })
+      page.getByRole("heading", { name: /Outfits/i }).first()
     ).toBeVisible();
     await expect(page.getByText(/Vice Beach Sunset/i).first()).toBeVisible();
     await expect(
@@ -43,7 +43,7 @@ test.describe("GTA6 Maps — Outfits, Vehicles & Easter Eggs Catalog E2E", () =>
   }) => {
     await page.goto("/veiculos");
     await expect(
-      page.getByRole("heading", { name: /Veículos & Garagem/i })
+      page.getByRole("heading", { name: /Veículos & Garagem/i }).first()
     ).toBeVisible();
     await page.getByRole("button", { name: /Compatível WAiNK/i }).click();
     await expect(page.getByText(/Cousin Carlo's Akane/i).first()).toBeVisible();
@@ -54,7 +54,7 @@ test.describe("GTA6 Maps — Outfits, Vehicles & Easter Eggs Catalog E2E", () =>
   }) => {
     await page.goto("/easter-eggs");
     await expect(
-      page.getByRole("heading", { name: /Guias & Easter Eggs/i })
+      page.getByRole("heading", { name: /Guias & Easter Eggs/i }).first()
     ).toBeVisible();
     await expect(
       page.getByText(/Este guia contém spoilers/i).first()
